@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ocean Sweeper - 海洋清潔小遊戲</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #001f3f; font-family: sans-serif; }
+        canvas { display: block; cursor: crosshair; }
+        #ui {
+            position: absolute; top: 20px; left: 20px; color: white;
+            font-size: 24px; pointer-events: none; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">得分: <span id="score">0</span></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+
+        let score = 0;
+        let items = [];
+        const types = [
+            { char: '🧴', points: 10, label: '塑膠瓶' },
+            { char: '🛍️', points: 15, label: '塑膠袋' },
+            { char: '🥤', points: 20, label: '手搖杯' },
+            { char: '🐠', points: -50, label: '小魚' } // 點到魚會扣分！
+        ];
+
+        // 設定畫布大小
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Trash {
+            constructor() {
+                const typeObj = types[Math.floor(Math.random() * types.length)];
+                this.char = typeObj.char;
+                this.points = typeObj.points;
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + 50;
+                this.speed = 1 + Math.random() * 3;
+                this.size = 40;
+                this.angle = 0;
+                this.spin = (Math.random() - 0.5) * 0.05;
+            }
+
+            update() {
+                this.y -= this.speed;
+                this.angle += this.spin;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.font = `${this.size}px serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.char, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        function spawn() {
+            if (Math.random() < 0.03) items.push(new Trash());
+        }
+
+        function update() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // 繪製背景漸層
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, '#0077be');
+            grad.addColorStop(1, '#001f3f');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            items.forEach((item, index) => {
+                item.update();
+                item.draw();
+                if (item.y < -50) items.splice(index, 1);
+            });
+
+            spawn();
+            requestAnimationFrame(update);
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                const dist = Math.hypot(it.x - mouseX, it.y - mouseY);
+                if (dist < 30) {
+                    score += it.points;
+                    scoreElement.innerText = score;
+                    items.splice(i, 1);
+                    break; 
+                }
+            }
+        });
+
+        update();
+    </script>
+</body>
+</html>
